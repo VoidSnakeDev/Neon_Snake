@@ -2,7 +2,10 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Neon Snake Arcade</title>
+
 <style>
 * { box-sizing: border-box; }
 
@@ -14,18 +17,19 @@ body {
     font-family: Arial, sans-serif;
     display: flex;
     justify-content: center;
-    padding: 25px 10px;
+    padding: 20px 10px;
+    touch-action: pan-y;
 }
 
 .container {
     text-align: center;
-    width: 95%;
+    width: 100%;
     max-width: 520px;
 }
 
 h1 {
     color: #7dff9b;
-    font-size: 36px;
+    font-size: clamp(27px, 7vw, 36px);
     letter-spacing: 5px;
     text-shadow: 0 0 15px #00ff66;
 }
@@ -34,12 +38,12 @@ h1 {
     color: #8ba99a;
     letter-spacing: 3px;
     font-size: 11px;
-    margin-bottom: 20px;
 }
 
 .stats {
     display: flex;
     justify-content: space-between;
+    gap: 10px;
     margin: 15px 0;
 }
 
@@ -47,11 +51,11 @@ h1 {
     background: #10251e;
     border: 1px solid #236443;
     border-radius: 12px;
-    padding: 13px;
+    padding: 12px;
     color: #80ffab;
 }
 
-.stat { padding: 12px 25px; }
+.stat { flex: 1; }
 
 .stat span {
     display: block;
@@ -75,23 +79,21 @@ input, select {
     border-radius: 8px;
     padding: 10px;
     font-size: 15px;
+    max-width: 100%;
 }
 
-input[type=text] {
-    width: 90%;
-}
+input[type=text] { width: 90%; }
 
 input[type=range] {
     width: 85%;
     accent-color: #20ff79;
-    cursor: pointer;
 }
 
 select { cursor: pointer; }
 
 .gamebox {
     position: relative;
-    padding: 8px;
+    padding: 7px;
     background: linear-gradient(135deg, #40ff91, #087c45);
     border-radius: 16px;
     box-shadow: 0 0 30px #00ff5544;
@@ -102,11 +104,12 @@ canvas {
     display: block;
     border-radius: 10px;
     background: #071510;
+    touch-action: none;
 }
 
 .overlay {
     position: absolute;
-    inset: 8px;
+    inset: 7px;
     background: #03110ddd;
     display: flex;
     flex-direction: column;
@@ -128,17 +131,51 @@ button {
     color: #062315;
     font-size: 15px;
     font-weight: bold;
-    padding: 12px 28px;
+    padding: 12px 25px;
     border-radius: 30px;
     cursor: pointer;
-    margin: 5px;
+    touch-action: manipulation;
 }
 
-button:hover { transform: scale(1.05); }
+button:active { transform: scale(.94); }
+
+.hidden { display: none !important; }
+
+/* Mobile direction controls */
+
+.dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 65px);
+    grid-template-rows: repeat(2, 55px);
+    justify-content: center;
+    gap: 7px;
+    margin: 18px auto;
+    touch-action: none;
+}
+
+.dpad button {
+    border-radius: 13px;
+    padding: 5px;
+    font-size: 24px;
+    background: linear-gradient(135deg, #72ff9a, #0ccf67);
+    box-shadow: 0 0 12px #00ff6644;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.up { grid-column: 2; grid-row: 1; }
+.left { grid-column: 1; grid-row: 2; }
+.down { grid-column: 2; grid-row: 2; }
+.right { grid-column: 3; grid-row: 2; }
+
+.controls {
+    color: #8ba99a;
+    margin-top: 15px;
+    font-size: 13px;
+}
 
 .leaderboard {
     margin-top: 20px;
-    text-align: center;
 }
 
 .leaderboard h2 {
@@ -158,21 +195,13 @@ th, td {
 }
 
 th { color: #7dff9b; }
-
 td { color: #d5e9dc; }
 
-.current {
-    color: #ffe477;
-    font-weight: bold;
+@media (max-width: 380px) {
+    .dpad {
+        grid-template-columns: repeat(3, 58px);
+    }
 }
-
-.controls {
-    color: #8ba99a;
-    margin-top: 20px;
-    font-size: 13px;
-}
-
-.hidden { display: none !important; }
 </style>
 </head>
 
@@ -180,12 +209,12 @@ td { color: #d5e9dc; }
 <div class="container">
 
 <h1>NEON SNAKE</h1>
-<div class="subtitle">ARCADE EDITION • 004</div>
+<div class="subtitle">ARCADE EDITION • 005</div>
 
 <div class="settings">
     <label>👤 PLAYER NAME</label>
     <input type="text" id="playerName"
-        placeholder="Enter your name" maxlength="15">
+    placeholder="Enter your name" maxlength="15">
 </div>
 
 <div class="stats">
@@ -196,7 +225,7 @@ td { color: #d5e9dc; }
 <div class="settings">
     <label>⚡ SNAKE SPEED: <span id="speedValue">5</span>/10</label>
     <input type="range" id="speedSlider"
-        min="1" max="10" value="5">
+    min="1" max="10" value="5">
 </div>
 
 <div class="settings">
@@ -214,13 +243,28 @@ td { color: #d5e9dc; }
 </div>
 
 <div class="gamebox">
-<canvas id="game" width="400" height="400"></canvas>
+    <canvas id="game" width="400" height="400"></canvas>
 
-<div class="overlay" id="overlay">
-    <h2 id="message">SNAKE 🐍</h2>
-    <p id="description">Ready to test your reflexes?</p>
-    <button onclick="startGame()">START GAME</button>
+    <div class="overlay" id="overlay">
+        <h2 id="message">SNAKE 🐍</h2>
+        <p id="description">Ready to test your reflexes?</p>
+        <button onclick="startGame()">START GAME</button>
+    </div>
 </div>
+
+<!-- TOUCH CONTROLS -->
+
+<div class="dpad">
+    <button class="up" data-dir="up">⬆️</button>
+    <button class="left" data-dir="left">⬅️</button>
+    <button class="down" data-dir="down">⬇️</button>
+    <button class="right" data-dir="right">➡️</button>
+</div>
+
+<div class="controls">
+    ARROW KEYS / WASD / TOUCH / SWIPE
+    <br><br>
+    EAT • GROW • SURVIVE
 </div>
 
 <div class="leaderboard">
@@ -238,12 +282,6 @@ td { color: #d5e9dc; }
     <button onclick="clearBoard()">RESET BOARD</button>
 </div>
 
-<div class="controls">
-    ⬆ ⬇ ⬅ ➡ MOVE YOUR SNAKE
-    <br><br>
-    EAT • GROW • SURVIVE
-</div>
-
 </div>
 
 <script>
@@ -255,9 +293,14 @@ let timer;
 let running = false;
 let speed = 5;
 
-let board = JSON.parse(
-    localStorage.getItem("snakeBoard") || "[]"
-);
+let board;
+
+try {
+    board = JSON.parse(localStorage.getItem("snakeBoard") || "[]");
+    if (!Array.isArray(board)) board = [];
+} catch {
+    board = [];
+}
 
 let best = Number(localStorage.getItem("snakeBest")) || 0;
 
@@ -295,7 +338,7 @@ function showBoard() {
 
     if(board.length === 0) {
         tbody.innerHTML =
-            '<tr><td colspan="3">No scores yet. Be the first!</td></tr>';
+        '<tr><td colspan="3">No scores yet. Be the first!</td></tr>';
         return;
     }
 
@@ -318,11 +361,9 @@ function showBoard() {
 
 function saveScore() {
     let name = document.getElementById("playerName").value.trim();
-
     if(!name) name = "Anonymous";
 
-    board.push({name: name, score: score});
-
+    board.push({name, score});
     board.sort((a, b) => b.score - a.score);
     board = board.slice(0, 10);
 
@@ -338,13 +379,11 @@ function saveScore() {
 }
 
 function clearBoard() {
-    if(confirm("Are you sure you want to erase all high scores?")) {
+    if(confirm("Erase all high scores?")) {
         board = [];
         best = 0;
-
         localStorage.removeItem("snakeBoard");
         localStorage.removeItem("snakeBest");
-
         document.getElementById("best").innerText = 0;
         showBoard();
     }
@@ -386,7 +425,6 @@ function startGame() {
 
     document.getElementById("score").innerText = 0;
     document.getElementById("overlay").classList.add("hidden");
-
     document.querySelector(".overlay button").innerText = "PLAY AGAIN";
 
     placeFood();
@@ -397,6 +435,8 @@ function startGame() {
 function render() {
     ctx.clearRect(0, 0, 400, 400);
     drawGrid();
+
+    if(!snake || !food) return;
 
     ctx.shadowColor = "#ff3864";
     ctx.shadowBlur = 20;
@@ -424,6 +464,73 @@ function render() {
 
     ctx.shadowBlur = 0;
 }
+
+function changeDirection(direction) {
+    if(!running) return;
+
+    if(direction === "up" && dy !== 1) {
+        dx = 0; dy = -1;
+    }
+    if(direction === "down" && dy !== -1) {
+        dx = 0; dy = 1;
+    }
+    if(direction === "left" && dx !== 1) {
+        dx = -1; dy = 0;
+    }
+    if(direction === "right" && dx !== -1) {
+        dx = 1; dy = 0;
+    }
+}
+
+// On-screen buttons
+document.querySelectorAll(".dpad button").forEach(button => {
+    button.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        changeDirection(button.dataset.dir);
+    });
+});
+
+// Swipe controls
+let touchStartX = 0;
+let touchStartY = 0;
+
+canvas.addEventListener("touchstart", e => {
+    e.preventDefault();
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+}, {passive: false});
+
+canvas.addEventListener("touchend", e => {
+    e.preventDefault();
+
+    let diffX = e.changedTouches[0].clientX - touchStartX;
+    let diffY = e.changedTouches[0].clientY - touchStartY;
+
+    if(Math.max(Math.abs(diffX), Math.abs(diffY)) < 20) return;
+
+    if(Math.abs(diffX) > Math.abs(diffY)) {
+        changeDirection(diffX > 0 ? "right" : "left");
+    } else {
+        changeDirection(diffY > 0 ? "down" : "up");
+    }
+}, {passive: false});
+
+// Keyboard controls
+document.addEventListener("keydown", e => {
+    const keys = {
+        arrowup: "up", w: "up",
+        arrowdown: "down", s: "down",
+        arrowleft: "left", a: "left",
+        arrowright: "right", d: "right"
+    };
+
+    let direction = keys[e.key.toLowerCase()];
+
+    if(direction) {
+        e.preventDefault();
+        changeDirection(direction);
+    }
+});
 
 function update() {
     if(!running) return;
@@ -471,26 +578,6 @@ function endGame() {
     document.querySelector(".overlay button").innerText = "PLAY AGAIN";
     document.getElementById("overlay").classList.remove("hidden");
 }
-
-document.addEventListener("keydown", e => {
-    let key = e.key.toLowerCase();
-
-    if((key === "arrowup" || key === "w") && dy !== 1) {
-        dx = 0; dy = -1;
-    }
-
-    if((key === "arrowdown" || key === "s") && dy !== -1) {
-        dx = 0; dy = 1;
-    }
-
-    if((key === "arrowleft" || key === "a") && dx !== 1) {
-        dx = -1; dy = 0;
-    }
-
-    if((key === "arrowright" || key === "d") && dx !== -1) {
-        dx = 1; dy = 0;
-    }
-});
 
 showBoard();
 render();
