@@ -520,9 +520,16 @@ canvas.addEventListener("touchend", e => {
         changeDirection(diffY > 0 ? "down" : "up");
     }
 }, {passive: false});
-
-// Keyboard controls
+ // Keyboard controls
 document.addEventListener("keydown", e => {
+
+    // Ignore keyboard controls while typing
+    if (
+        e.target.tagName === "INPUT" ||
+        e.target.tagName === "TEXTAREA" ||
+        e.target.tagName === "SELECT"
+    ) return;
+
     const keys = {
         arrowup: "up", w: "up",
         arrowdown: "down", s: "down",
@@ -537,7 +544,6 @@ document.addEventListener("keydown", e => {
         changeDirection(direction);
     }
 });
-
 function update() {
     if(!running) return;
 
