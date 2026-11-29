@@ -393,29 +393,8 @@ async function saveScore() {
     }
 
     await showBoard();
-} {
-    let name = document.getElementById("playerName").value.trim();
-    if (!name) name = "Anonymous";
-
-    const { error } = await supabaseClient.from("scores").insert({
-        player_name: name,
-        score: score
-    });
-
-    if (error) {
-        console.error("Could not save score:", error);
-        document.getElementById("description").innerText =
-            "Score could not be submitted. Please try again later.";
-    }
-
-    if (score > best) {
-        best = score;
-        localStorage.setItem("snakeBest", best);
-        document.getElementById("best").innerText = best;
-    }
-
-    await showBoard();
-}
+} 
+   
 
 function drawGrid() {
     ctx.strokeStyle = "#153426";
