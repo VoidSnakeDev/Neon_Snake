@@ -284,7 +284,13 @@ td { color: #d5e9dc; }
 
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Supabase connection: paste your publishable key between the quotes below.
+const SUPABASE_URL = "https://gbfbvrgdbfnacaexiamn.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aTIq-yakXL2B7r99cx58SQ_XH94tFOL";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -293,15 +299,7 @@ let timer;
 let running = false;
 let speed = 5;
 
-let board;
-
-try {
-    board = JSON.parse(localStorage.getItem("snakeBoard") || "[]");
-    if (!Array.isArray(board)) board = [];
-} catch {
-    board = [];
-}
-
+let board = []; // Filled from the shared Supabase leaderboard.
 let best = Number(localStorage.getItem("snakeBest")) || 0;
 
 document.getElementById("best").innerText = best;
@@ -332,13 +330,28 @@ document.getElementById("speedSlider").addEventListener("input", e => {
 
 document.getElementById("skin").addEventListener("change", render);
 
-function showBoard() {
+async function showBoard() {
     const tbody = document.getElementById("leaderboardBody");
+    tbody.innerHTML = '<tr><td colspan="3">Loading global scores...</td></tr>';
+
+    const { data, error } = await supabaseClient
+        .from("scores")
+        .select("player_name, score, created_at")
+        .order("score", { ascending: false })
+        .order("created_at", { ascending: true })
+        .limit(10);
+
+    if (error) {
+        console.error("Could not load leaderboard:", error);
+        tbody.innerHTML = '<tr><td colspan="3">Could not load scores. Please refresh.</td></tr>';
+        return;
+    }
+
+    board = data || [];
     tbody.innerHTML = "";
 
-    if(board.length === 0) {
-        tbody.innerHTML =
-        '<tr><td colspan="3">No scores yet. Be the first!</td></tr>';
+    if (board.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">No scores yet. Be the first!</td></tr>';
         return;
     }
 
@@ -349,7 +362,7 @@ function showBoard() {
         rank.textContent = ["🥇", "🥈", "🥉"][i] || (i + 1);
 
         const name = document.createElement("td");
-        name.textContent = item.name;
+        name.textContent = item.player_name;
 
         const points = document.createElement("td");
         points.textContent = item.score;
@@ -359,34 +372,28 @@ function showBoard() {
     });
 }
 
-function saveScore() {
+async function saveScore() {
     let name = document.getElementById("playerName").value.trim();
-    if(!name) name = "Anonymous";
+    if (!name) name = "Anonymous";
 
-    board.push({name, score});
-    board.sort((a, b) => b.score - a.score);
-    board = board.slice(0, 10);
+    const { error } = await supabaseClient.from("scores").insert({
+        player_name: name,
+        score: score
+    });
 
-    localStorage.setItem("snakeBoard", JSON.stringify(board));
+    if (error) {
+        console.error("Could not save score:", error);
+        document.getElementById("description").innerText =
+            "Score could not be submitted. Please try again later.";
+    }
 
-    if(score > best) {
+    if (score > best) {
         best = score;
         localStorage.setItem("snakeBest", best);
         document.getElementById("best").innerText = best;
     }
 
-    showBoard();
-}
-
-function clearBoard() {
-    if(confirm("Erase all high scores?")) {
-        board = [];
-        best = 0;
-        localStorage.removeItem("snakeBoard");
-        localStorage.removeItem("snakeBest");
-        document.getElementById("best").innerText = 0;
-        showBoard();
-    }
+    await showBoard();
 }
 
 function drawGrid() {
